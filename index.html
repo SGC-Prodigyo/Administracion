@@ -820,8 +820,8 @@ function renderCatPanels(){
   const el = document.getElementById('catPanels');
   const activasIds = personas.filter(p=>(p.estado||'Activo')==='Activo').map(p=>p.id);
   const docsActivos = documentos.filter(d=>activasIds.includes(d.persona_id) && !d.no_aplica && d.fecha_vencimiento);
-  const categorias = ['Examen','Capacitación','EPP','Curso'];
-  const catTitulos = { 'Examen':'Exámenes médicos', 'Capacitación':'Capacitaciones', 'EPP':'EPP', 'Curso':'Cursos' };
+  const categorias = ['Examen','Capacitación','EPP','Curso','Documentos generales'];
+  const catTitulos = { 'Examen':'Exámenes médicos', 'Capacitación':'Capacitaciones', 'EPP':'EPP', 'Curso':'Cursos', 'Documentos generales':'Documentos generales' };
 
   el.innerHTML = categorias.map(cat=>{
     const tipoIds = tiposDocumento.filter(t=>t.categoria===cat).map(t=>t.id);
@@ -1360,6 +1360,7 @@ document.getElementById('btnNuevoCliente').addEventListener('click', ()=>{
         <option value="Acceso a sitio">Acceso a sitio</option>
         <option value="Capacitación">Capacitación</option>
         <option value="EPP">EPP</option>
+        <option value="Documentos generales">Documentos generales</option>
         <option value="Curso" selected>Curso</option>
       </select>
     </div>
