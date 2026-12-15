@@ -1874,7 +1874,7 @@ document.getElementById('btnNuevoVenc').addEventListener('click', ()=>{
       </div>
     </div>
     <div class="field"><label>Aplican cuotas</label>
-      <select id="nv-cuotas"><option value="1">No (pago único)</option>${Array.from({length:11},(_,i)=>i+2).map(n=>`<option value="${n}">${n} cuotas</option>`).join('')}</select>
+      <select id="nv-cuotas"><option value="1">No (pago único)</option>${Array.from({length:35},(_,i)=>i+2).map(n=>`<option value="${n}">${n} cuotas</option>`).join('')}</select>
     </div>
     <div class="row2 hidden" id="nv-cuotas-det">
       <div class="field"><label>Monto de cada cuota</label><input type="number" step="0.01" id="nv-cmonto" placeholder="Opcional"></div>
