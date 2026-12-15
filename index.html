@@ -1956,10 +1956,40 @@ async function borrarVencimientos(ids){
   const set = new Set(ids); vencimientos = vencimientos.filter(x=>!set.has(x.id));
   return true;
 }
+// Vencimientos de la misma serie con fecha posterior: mismo plan de cuotas, o mismo título (recurrentes)
+function vencPosteriores(v){
+  const clave = x => x.anio*12 + x.mes, norm = t => String(t||'').trim().toLowerCase();
+  return vencimientos.filter(x => x.id!==v.id && clave(x) > clave(v) &&
+    (v.cuotas_grupo ? x.cuotas_grupo===v.cuotas_grupo : (!x.cuotas_grupo && norm(x.titulo)===norm(v.titulo))))
+    .sort((a,b)=> clave(a)-clave(b));
+}
 window.vencBorrar = async function(id){
   const v = vencimientos.find(x=>x.id===id); if(!v) return;
-  if(!confirm(`¿Borrar el vencimiento "${v.titulo}" de ${MESES_NOMBRES[v.mes]} ${v.anio}?\nNo se puede deshacer.`)) return;
-  if(await borrarVencimientos([id])){ closeOverlay(); renderVencimientos(); }
+  const post = vencPosteriores(v), postPend = post.filter(x=>x.estado!=='Pagado'), postPag = post.length - postPend.length;
+  if(!postPend.length){
+    if(!confirm(`¿Borrar el vencimiento "${v.titulo}" de ${MESES_NOMBRES[v.mes]} ${v.anio}?\nNo se puede deshacer.`)) return;
+    if(await borrarVencimientos([id])){ closeOverlay(); renderVencimientos(); }
+    return;
+  }
+  const ult = postPend[postPend.length-1];
+  const panel = document.getElementById('panel');
+  document.getElementById('overlay').classList.remove('lado');
+  panel.innerHTML = `
+    <div class="panel-header"><h2>Borrar vencimiento</h2><button class="close-x" id="closeBtn">&times;</button></div>
+    <p style="font-size:13.5px;margin:0 0 6px"><b>${escapeHtml(v.titulo)}</b> · ${MESES_NOMBRES[v.mes]} ${v.anio}</p>
+    <p style="font-size:13px;color:var(--ink-soft);margin:0 0 14px">Este vencimiento tiene <b>${postPend.length}</b> vencimiento${postPend.length===1?'':'s'} más de la misma serie en fechas posteriores (hasta ${MESES_NOMBRES[ult.mes]} ${ult.anio}).${postPag?` Hay ${postPag} posterior${postPag===1?'':'es'} ya pagado${postPag===1?'':'s'}: esos no se borran.`:''}</p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn" id="vbSolo" style="text-align:left;padding:12px 14px"><b>Eliminar solo este vencimiento</b><div style="font-size:12px;color:var(--ink-soft);margin-top:2px">Los de los meses siguientes quedan como están.</div></button>
+      <button class="btn" id="vbTodos" style="text-align:left;padding:12px 14px;color:var(--rojo);border-color:#E8B4AE"><b>Eliminar este y todos los posteriores (${postPend.length+1})</b><div style="font-size:12px;color:var(--ink-soft);margin-top:2px">${MESES_NOMBRES[v.mes]} ${v.anio} → ${MESES_NOMBRES[ult.mes]} ${ult.anio}${postPag?' · los ya pagados quedan':''}</div></button>
+    </div>
+    <p style="font-size:12px;color:var(--ink-soft);margin:12px 0 0">No se puede deshacer. Los meses anteriores no se tocan.</p>
+    <div class="modal-actions"><button class="btn" id="vbCancel">Cancelar</button></div>`;
+  document.getElementById('closeBtn').addEventListener('click', closeOverlay);
+  document.getElementById('vbCancel').addEventListener('click', closeOverlay);
+  const hacer = async ids => { if(await borrarVencimientos(ids)){ closeOverlay(); renderVencimientos(); } };
+  document.getElementById('vbSolo').addEventListener('click', ()=> hacer([v.id]));
+  document.getElementById('vbTodos').addEventListener('click', ()=> hacer([v.id, ...postPend.map(x=>x.id)]));
+  document.getElementById('overlay').classList.add('show');
 };
 
 async function replicarTodoElAnio(v){
