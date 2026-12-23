@@ -2553,7 +2553,10 @@ async function baja(id, reactivar){
 /* ---------- importar ---------- */
 async function leerArchivo(f){
   if(typeof XLSX === 'undefined' || !XLSX.read) throw new Error('No se pudo cargar el lector de Excel. Recargá la página.');
-  const wb = XLSX.read(await f.arrayBuffer(), { type:'array', cellDates:true });
+  // CSV (ej. ARCA): se lee como texto sin convertir números, porque vienen en formato argentino (1.234,56) y el lector
+  // los interpretaba en formato inglés (coma = miles), multiplicando importes y tipo de cambio. Los convierte ccNum.
+  const esCsv = /\.(csv|txt)$/i.test(f.name || '') || /csv|text\/plain/i.test(f.type || '');
+  const wb = esCsv ? XLSX.read(await f.text(), { type:'string', raw:true }) : XLSX.read(await f.arrayBuffer(), { type:'array', cellDates:true });
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, defval:null, raw:true });
 }
 function reconocer(filas){
